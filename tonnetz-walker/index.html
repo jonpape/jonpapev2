@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tonnetz Walker v2.1: free MIDI plugin for Ableton Live · Jonathan Pape</title>
+  <meta name="description" content="Tonnetz Walker turns each note you play into a walk across the Tonnetz, the lattice of fifths and thirds, and sends it out as MIDI. Free VST3 and AU download for Mac and Windows.">
+  <meta name="author" content="Jonathan Pape">
+  <meta name="theme-color" content="#F3F3F1">
+  <link rel="canonical" href="https://jonpape.com/tonnetz-walker/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Tonnetz Walker v2.1 for Ableton Live">
+  <meta property="og:description" content="A walk across the Tonnetz for every note you play. Free VST3 / AU for Mac and Windows.">
+  <meta property="og:url" content="https://jonpape.com/tonnetz-walker/">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/favicon/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon/favicon-16x16.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,400;100,500;100,600;100,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    /* Tokens and parts copied from the main site so this page matches it. */
+    :root {
+      --paper: #F3F3F1; --white: #FFFFFF; --hw-light: #E6E6E3; --hw-mid: #C9C8C4; --hw-grey: #A3A29D;
+      --graphite: #5C5B55; --ink: #1C1C1A; --black: #0E0E0D;
+      --signal: #E8561E; --signal-text: #B8401A; --signal-glow: rgba(232, 86, 30, 0.6);
+      --shadow-soft: 0 10px 20px rgba(0, 0, 0, 0.08);
+      --shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+      --brushed: linear-gradient(180deg, #FFFFFF 0%, #E6E6E3 50%, #D6D5D1 100%);
+      --font-display: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --text-xl: clamp(3rem, 8vw, 6.5rem); --text-l: 3rem; --text-m: 2rem; --text-title: 1.5rem;
+      --text-lead: 1.25rem; --text-body: 1rem; --text-label: 0.6875rem; --text-plate: 0.75rem;
+      --grid-max: 1280px; --margin-page: 48px; --panel-pad: 64px;
+      --radius-key: 4px; --radius-tile: 16px;
+      --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1); --dur-control: 120ms;
+      --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--paper); color: var(--ink); font: 400 var(--text-body)/1.6 var(--font-display); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-underline-offset: 3px; }
+    p { max-width: 62ch; }
+    ol, ul { list-style: none; }
+    .wrap { max-width: calc(var(--grid-max) + var(--margin-page) * 2); margin: 0 auto; padding: 0 var(--margin-page); }
+    .display-xl { font: 700 var(--text-xl)/0.92 var(--font-display); letter-spacing: -0.04em; }
+    .display-m { font: 600 var(--text-m)/1.1 var(--font-display); letter-spacing: -0.015em; }
+    .title-m { font: 600 var(--text-title)/1.2 var(--font-display); letter-spacing: -0.01em; }
+    .lead { font: 400 var(--text-lead)/1.5 var(--font-display); }
+    .label { font: 500 var(--text-label)/1.2 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--graphite); }
+    .meta { font: 400 0.8125rem/1.4 var(--font-mono); letter-spacing: 0.02em; color: var(--graphite); }
+
+    .band { position: relative; padding: var(--panel-pad) 0; }
+    .band--paper { background: var(--paper); }
+    .band--light { background: var(--hw-light); }
+    .band::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: var(--grain); opacity: .035; mix-blend-mode: multiply; }
+    .band > * { position: relative; }
+    .groove { height: 2px; background: linear-gradient(#C9C8C4 0 1px, #FFFFFF 1px 2px); border: 0; }
+
+    .screw { position: absolute; width: 10px; height: 10px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #F2F2F0 0%, var(--hw-grey) 60%, #85847F 100%);
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.18), 0 1px 0 rgba(255,255,255,.9); }
+    .screw::after { content: ""; position: absolute; left: 2px; right: 2px; top: 4.5px; height: 1px; background: rgba(14,14,13,.6); transform: rotate(var(--r, 35deg)); }
+    .screw.tl { top: 16px; left: 16px; } .screw.tr { top: 16px; right: 16px; --r: -25deg; }
+    .screw.bl { bottom: 16px; left: 16px; --r: 70deg; } .screw.br { bottom: 16px; right: 16px; --r: 10deg; }
+
+    .led { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 8px var(--signal-glow), inset 0 -1px 1px rgba(0,0,0,.2); }
+    .plate { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--hw-grey); border-radius: 2px;
+      font: 500 var(--text-plate)/1.2 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--graphite); text-decoration: none; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .key { --c-hi: #34342F; --c-mid: #1C1C1A; --c-lo: #0E0E0D; --side: #000;
+      position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 40px; padding: 0 16px; border-radius: var(--radius-key);
+      font: 500 var(--text-plate)/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--white); text-decoration: none; white-space: nowrap; cursor: pointer;
+      background: linear-gradient(180deg, var(--c-hi) 0%, var(--c-mid) 55%, var(--c-lo) 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -2px 3px rgba(0,0,0,.25), 0 0 0 1px var(--black), 0 3px 0 0 var(--side), 0 3px 0 1px var(--black), 4px 8px 12px rgba(0,0,0,.22);
+      transition: transform var(--dur-control) var(--ease-out), box-shadow var(--dur-control) var(--ease-out); }
+    .key:hover { --c-hi: #3E3E39; }
+    .key:active { transform: translateY(2px); box-shadow: inset 0 2px 4px rgba(0,0,0,.5), 0 0 0 1px var(--black), 0 1px 0 0 var(--side), 0 1px 0 1px var(--black), 2px 3px 5px rgba(0,0,0,.18); }
+    .key:focus-visible, a:focus-visible { outline: 2px solid var(--signal); outline-offset: 4px; }
+    .key--signal { --c-hi: #F37A47; --c-mid: #E8561E; --c-lo: #C94617; --side: #8C2F0E; height: 52px; padding: 0 28px; font-size: 0.875rem; color: var(--black);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 3px rgba(0,0,0,.18), 0 0 0 1px #5C1E08, 0 4px 0 0 var(--side), 0 4px 0 1px #5C1E08, 4px 10px 14px rgba(0,0,0,.25); }
+    .key--signal:hover { --c-hi: #F68858; }
+    .key--signal:active { box-shadow: inset 0 2px 5px rgba(0,0,0,.35), 0 0 0 1px #5C1E08, 0 2px 0 0 var(--side), 0 2px 0 1px #5C1E08, 2px 4px 6px rgba(0,0,0,.2); }
+    .keybed { display: inline-flex; align-items: center; gap: 16px; padding: 12px 16px 16px; border-radius: 8px; background: var(--hw-mid); box-shadow: var(--shadow-inset), 0 1px 0 #fff; }
+
+    .rail { position: sticky; top: 0; z-index: 50; height: 56px; background: var(--brushed); border-bottom: 1px solid var(--hw-mid); box-shadow: 0 1px 0 #fff, 0 6px 12px rgba(0,0,0,.06); }
+    .rail .wrap { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .rail-name { font: 600 1rem/1 var(--font-display); text-decoration: none; letter-spacing: -0.01em; }
+
+    /* Page parts */
+    .hero-panel { position: relative; background: var(--hw-light); border-radius: var(--radius-tile); padding: 80px 64px 64px;
+      box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(0,0,0,.06), var(--shadow-soft); }
+    .hero-panel .display-xl { margin: 20px 0 28px; }
+    .hero-panel .lead { max-width: 46ch; margin-bottom: 28px; }
+    .downloads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+    .dl-card { position: relative; background: var(--paper); border-radius: var(--radius-tile); padding: 40px 40px 36px;
+      box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(0,0,0,.06), var(--shadow-soft); display: flex; flex-direction: column; gap: 16px; }
+    .dl-card .keybed { align-self: flex-start; margin: 8px 0 4px; }
+    .steps { counter-reset: step; display: flex; flex-direction: column; gap: 12px; }
+    .steps li { counter-increment: step; position: relative; padding-left: 36px; max-width: 62ch; }
+    .steps li::before { content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: 2px;
+      font: 500 var(--text-label)/1.6 var(--font-mono); letter-spacing: .08em; color: var(--graphite); }
+    code { font: 400 0.875rem/1.5 var(--font-mono); background: var(--hw-light); padding: 1px 5px; border-radius: 3px; }
+    .cmd { position: relative; display: block; margin-top: 8px; padding: 14px 16px; border-radius: 6px; background: var(--black); color: var(--white);
+      font: 400 0.8125rem/1.6 var(--font-mono); white-space: pre-wrap; word-break: break-all; box-shadow: inset 0 2px 6px rgba(0,0,0,.8); }
+    .copy { margin-top: 10px; height: 32px; padding: 0 12px; font-size: var(--text-label); }
+    .note { padding-left: 14px; border-left: 2px solid var(--signal); color: var(--graphite); }
+    .section-head { margin-bottom: 32px; }
+    .section-head .label { display: block; margin-bottom: 12px; }
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; }
+    .two-col h3 { margin-bottom: 12px; }
+    .footer { position: relative; padding: 32px 0 48px; }
+    .footer .row { display: flex; justify-content: space-between; gap: 24px; padding-top: 24px; }
+    .footer .screw { top: auto; bottom: 16px; }
+
+    @media (max-width: 900px) {
+      :root { --margin-page: 20px; --panel-pad: 40px; }
+      .hero-panel { padding: 56px 24px 32px; }
+      .downloads, .two-col { grid-template-columns: 1fr; }
+      .dl-card { padding: 32px 24px 28px; }
+      .footer .row { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="rail">
+    <div class="wrap">
+      <a class="rail-name" href="/">Jonathan Pape</a>
+      <a class="label" href="/#projects">← Selected work</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="band band--paper" aria-labelledby="tw-title">
+      <div class="wrap">
+        <div class="hero-panel">
+          <span class="screw tl" aria-hidden="true"></span><span class="screw tr" aria-hidden="true"></span>
+          <span class="screw bl" aria-hidden="true"></span><span class="screw br" aria-hidden="true"></span>
+          <span class="label"><span class="led" aria-hidden="true"></span>&nbsp; Plugin / VST3 · AU · v2.1</span>
+          <h1 id="tw-title" class="display-xl">Tonnetz Walker</h1>
+          <p class="lead">A MIDI plugin for Ableton Live 12 that turns each note you play into a walk across the Tonnetz, the lattice of fifths and thirds. Play an F and it might answer F, C, A. Play an Ab and the same shape answers Ab, Eb, C.</p>
+          <div class="chips">
+            <span class="plate">Free</span>
+            <span class="plate">macOS 11+ · Universal</span>
+            <span class="plate">Windows · 64-bit VST3</span>
+            <span class="plate">16 path pads</span>
+            <span class="plate">Arp · Triad · Chord</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band--light" id="download" aria-labelledby="dl-title">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="label">Download</span>
+          <h2 id="dl-title" class="display-m">Pick your computer.</h2>
+        </div>
+        <div class="downloads">
+          <article class="dl-card" aria-labelledby="mac-title">
+            <span class="screw tr" aria-hidden="true"></span>
+            <span class="label">macOS · Apple Silicon and Intel</span>
+            <h3 id="mac-title" class="title-m">Mac</h3>
+            <div class="keybed">
+              <a class="key key--signal" href="https://github.com/jonpape/vst_tonnetz_walker/releases/latest/download/TonnetzWalker-macOS.dmg">↓ Download .dmg</a>
+            </div>
+            <ol class="steps">
+              <li>Quit Ableton Live and open <code>TonnetzWalker-macOS.dmg</code>.</li>
+              <li>Drag <code>TonnetzWalker.vst3</code> onto <b>Drag VST3 here</b> and <code>TonnetzWalker.component</code> onto <b>Drag Component here</b>. Your Mac may ask for your password.</li>
+              <li>This build isn't signed by Apple yet, so macOS will refuse to load it until you allow it once. Open <b>Terminal</b>, paste this line, press Return and type your Mac password:
+                <code class="cmd" id="mac-cmd">cd /Library/Audio/Plug-Ins &amp;&amp; sudo xattr -cr VST3/TonnetzWalker.vst3 Components/TonnetzWalker.component &amp;&amp; sudo codesign --force --deep --sign - VST3/TonnetzWalker.vst3 Components/TonnetzWalker.component &amp;&amp; killall -9 AudioComponentRegistrar 2&gt;/dev/null; echo Done</code>
+                <button class="key copy" type="button" data-copy="mac-cmd">Copy command</button>
+              </li>
+              <li>In Live, open <b>Settings → Plug-Ins</b> and click <b>Rescan</b>. It's under Plug-Ins → VST3 (or Audio Units) → Jon Pape → Tonnetz Walker.</li>
+            </ol>
+            <p class="note">If your browser blocks the download, try Safari. The disk image also has <code>TonnetzWalker.app</code>, a standalone version you can play without Live.</p>
+          </article>
+
+          <article class="dl-card" aria-labelledby="win-title">
+            <span class="screw tr" aria-hidden="true"></span>
+            <span class="label">Windows 10 / 11 · 64-bit</span>
+            <h3 id="win-title" class="title-m">Windows</h3>
+            <div class="keybed">
+              <a class="key key--signal" href="https://github.com/jonpape/vst_tonnetz_walker/releases/latest/download/TonnetzWalker-Windows.zip">↓ Download .zip</a>
+            </div>
+            <ol class="steps">
+              <li>Right-click <code>TonnetzWalker-Windows.zip</code>, choose <b>Properties</b>, tick <b>Unblock</b> if it's there and click OK. Then right-click it again and choose <b>Extract All</b>.</li>
+              <li>Copy the <code>TonnetzWalker.vst3</code> folder into <code>C:\Program Files\Common Files\VST3</code>.</li>
+              <li>In Live, open <b>Settings → Plug-Ins</b>, turn on <b>Use VST3 Plug-in System Folders</b> and click <b>Rescan</b>.</li>
+            </ol>
+            <p class="note">The build isn't signed for Windows, so if you open the standalone <code>TonnetzWalker.exe</code> Windows may say it protected your PC. Click <b>More info</b>, then <b>Run anyway</b>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band--paper" aria-labelledby="use-title">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="label">Setup</span>
+          <h2 id="use-title" class="display-m">Using it in Live</h2>
+        </div>
+        <div class="two-col">
+          <div>
+            <h3 class="title-m">Two tracks</h3>
+            <p>Live can't put a VST3 in front of another instrument on the same track, so the walk goes from one track to the next.</p>
+            <ol class="steps" style="margin-top:16px">
+              <li><b>Track 1:</b> load Tonnetz Walker and arm it. Your keyboard or a MIDI clip plays into it.</li>
+              <li><b>Track 2:</b> load any instrument. Set <b>MIDI From</b> to <i>1-Tonnetz Walker</i>, pick <i>Tonnetz Walker</i> in the box under it, and set <b>Monitor</b> to <b>In</b>.</li>
+              <li>Turn <b>VOICE</b> off on the panel if you only want to hear track 2.</li>
+            </ol>
+          </div>
+          <div>
+            <h3 class="title-m">What's new in v2.1</h3>
+            <ul class="steps" style="margin-top:4px">
+              <li>The lattice is taller and zooms to fit long walks.</li>
+              <li>Diatonic rise moved to pad 03, beside Major and Minor.</li>
+              <li><b>Reset</b> puts a pad's original walk back. Shift-click resets all 16.</li>
+              <li>Double-click a pad to name it. Names save with the Live set.</li>
+            </ul>
+            <p class="meta" style="margin-top:24px">Full manual and source: <a href="https://github.com/jonpape/vst_tonnetz_walker">github.com/jonpape/vst_tonnetz_walker</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <hr class="groove">
+      <div class="row">
+        <span class="label">© <span id="year">2026</span> Jonathan Pape · Tonnetz Walker v2.1</span>
+        <a class="label" href="/">jonpape.com</a>
+      </div>
+    </div>
+    <span class="screw bl" aria-hidden="true"></span><span class="screw br" aria-hidden="true"></span>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    document.querySelectorAll('[data-copy]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var text = document.getElementById(btn.getAttribute('data-copy')).textContent;
+        var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy command'; }, 1600); };
+        if (navigator.clipboard) { navigator.clipboard.writeText(text).then(done); }
+      });
+    });
+  </script>
+</body>
+</html>
